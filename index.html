@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raffle Winner Picker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f9f8f6;
+  --surface: #ffffff;
+  --border: rgba(0,0,0,0.12);
+  --border-hover: rgba(0,0,0,0.25);
+  --text-primary: #1a1a1a;
+  --text-secondary: #6b6b6b;
+  --text-hint: #9e9e9e;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --purple-light: #EEEDFE;
+  --purple-mid: #7F77DD;
+  --purple-dark: #3C3489;
+  --purple-deep: #534AB7;
+  --teal-light: #E1F5EE;
+  --teal-mid: #1D9E75;
+  --teal-dark: #085041;
+  --amber-light: #FAEEDA;
+  --amber-mid: #BA7517;
+  --amber-dark: #633806;
+  --amber-bg: #EF9F27;
+  --red-light: #FCEBEB;
+  --red-dark: #A32D2D;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a1a;
+    --surface: #242424;
+    --border: rgba(255,255,255,0.12);
+    --border-hover: rgba(255,255,255,0.28);
+    --text-primary: #f0f0f0;
+    --text-secondary: #a0a0a0;
+    --text-hint: #6b6b6b;
+    --purple-light: #26215C;
+    --purple-mid: #AFA9EC;
+    --purple-dark: #CECBF6;
+    --teal-light: #04342C;
+    --teal-mid: #5DCAA5;
+    --teal-dark: #9FE1CB;
+    --amber-light: #412402;
+    --amber-mid: #EF9F27;
+    --amber-dark: #FAC775;
+    --red-light: #501313;
+    --red-dark: #F09595;
+  }
+}
+
+body {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 660px;
+}
+
+.header {
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 26px;
+  font-weight: normal;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.header p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-family: system-ui, sans-serif;
+}
+
+.drop-zone {
+  border: 1.5px dashed var(--border-hover);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  margin-bottom: 2rem;
+  background: var(--surface);
+}
+
+.drop-zone:hover { background: var(--bg); border-color: var(--purple-mid); }
+.drop-zone .icon { font-size: 28px; margin-bottom: 10px; }
+.drop-zone p { font-size: 14px; color: var(--text-secondary); font-family: system-ui, sans-serif; }
+.drop-zone small { font-size: 12px; color: var(--text-hint); font-family: system-ui, sans-serif; }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  font-family: system-ui, sans-serif;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: system-ui, sans-serif;
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-name { background: var(--purple-mid); }
+.dot-email { background: var(--teal-mid); }
+.dot-tickets { background: var(--amber-bg); }
+
+.col-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.col-btn {
+  font-size: 13px;
+  padding: 6px 13px;
+  border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-hover);
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: system-ui, sans-serif;
+}
+
+.col-btn:hover { border-color: var(--purple-mid); }
+.col-btn.sel-name { background: var(--purple-light); border-color: var(--purple-mid); color: var(--purple-dark); }
+.col-btn.sel-email { background: var(--teal-light); border-color: var(--teal-mid); color: var(--teal-dark); }
+.col-btn.sel-tickets { background: var(--amber-light); border-color: var(--amber-mid); color: var(--amber-dark); }
+
+.stats-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  flex: 1;
+  min-width: 100px;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+}
+
+.stat-val { font-size: 22px; color: var(--text-primary); }
+.stat-lbl { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-family: system-ui, sans-serif; }
+
+.preview-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-family: system-ui, sans-serif;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 0.5px solid var(--border);
+}
+
+.preview-table th {
+  text-align: left;
+  padding: 8px 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 0.5px solid var(--border);
+  font-size: 12px;
+  background: var(--bg);
+}
+
+.preview-table td {
+  padding: 7px 12px;
+  border-bottom: 0.5px solid var(--border);
+  color: var(--text-primary);
+}
+
+.preview-table tr:last-child td { border-bottom: none; }
+
+.error {
+  color: var(--red-dark);
+  font-size: 13px;
+  margin-bottom: 1rem;
+  padding: 9px 13px;
+  background: var(--red-light);
+  border-radius: var(--radius-md);
+  font-family: system-ui, sans-serif;
+}
+
+.draw-btn {
+  width: 100%;
+  padding: 13px;
+  font-size: 16px;
+  font-family: 'Georgia', serif;
+  border-radius: var(--radius-lg);
+  border: none;
+  background: var(--purple-deep);
+  color: #fff;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: opacity 0.12s, transform 0.1s;
+  letter-spacing: -0.01em;
+}
+
+.draw-btn:hover { opacity: 0.88; }
+.draw-btn:active { transform: scale(0.99); }
+.draw-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.winners-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.winner-card {
+  background: var(--surface);
+  border: 1.5px solid var(--purple-mid);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.75rem;
+  display: none;
+  animation: fadeUp 0.3s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.winner-card.show { display: block; }
+
+.winner-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--purple-mid);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+  font-family: system-ui, sans-serif;
+}
+
+.winner-name {
+  font-size: 26px;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+  letter-spacing: -0.02em;
+}
+
+.winner-email {
+  font-size: 15px;
+  color: var(--teal-mid);
+  margin-bottom: 12px;
+  font-family: system-ui, sans-serif;
+}
+
+.winner-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: system-ui, sans-serif;
+}
+
+.again-btn {
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-hover);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  margin-top: 14px;
+  font-family: system-ui, sans-serif;
+  transition: background 0.12s;
+  align-self: flex-start;
+}
+
+.again-btn:hover { background: var(--bg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Raffle winner picker</h1>
+    <p>Upload your Google Sheets CSV export, map the columns, then draw.</p>
+  </div>
+
+  <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileIn').click()">
+    <div class="icon">📄</div>
+    <p id="dropText">Click to upload CSV, or drag &amp; drop here</p>
+    <small>Exported from Google Sheets · raffle section only</small>
+    <input type="file" id="fileIn" accept=".csv" style="display:none">
+  </div>
+
+  <div id="mapSection" style="display:none">
+    <div class="section-label">Map columns</div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot dot-name"></div>Name</div>
+      <div class="legend-item"><div class="dot dot-email"></div>Email</div>
+      <div class="legend-item"><div class="dot dot-tickets"></div>Ticket count (select 1+)</div>
+    </div>
+    <div class="col-selector" id="colBtns"></div>
+
+    <div id="statsRow" class="stats-row" style="display:none">
+      <div class="stat-card"><div class="stat-val" id="statEntrants">—</div><div class="stat-lbl">entrants</div></div>
+      <div class="stat-card"><div class="stat-val" id="statTickets">—</div><div class="stat-lbl">total tickets</div></div>
+    </div>
+
+    <div class="section-label">Preview (first 5 rows)</div>
+    <div class="preview-wrap"><table class="preview-table" id="previewTable"></table></div>
+
+    <div id="errorMsg" class="error" style="display:none"></div>
+    <button class="draw-btn" id="drawBtn" disabled onclick="draw()">Draw a winner</button>
+  </div>
+
+  <div id="winnersContainer" class="winners-container"></div>
+</div>
+
+<script>
+let rows = [], headers = [], nameCol = null, emailCol = null, ticketCols = [];
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const result = [];
+  for (let l of lines) {
+    const row = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    row.push(cur.trim());
+    result.push(row);
+  }
+  return result;
+}
+
+function findRaffleStart(parsed) {
+  for (let i = 0; i < parsed.length; i++) {
+    const row = parsed[i];
+    const hasName = row.some(c => /^name$/i.test(c.trim()));
+    const hasEmail = row.some(c => /email/i.test(c.trim()));
+    if (hasName && hasEmail) return i;
+  }
+  return 0;
+}
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const parsed = parseCSV(e.target.result);
+    const start = findRaffleStart(parsed);
+    headers = parsed[start].map(h => h.replace(/^"|"$/g,''));
+    rows = parsed.slice(start + 1).filter(r => r.some(c => c.trim()));
+    nameCol = null; emailCol = null; ticketCols = [];
+    autoDetect();
+    renderColBtns();
+    renderPreview();
+    document.getElementById('mapSection').style.display = 'block';
+    document.getElementById('winnersContainer').innerHTML = '';
+    document.getElementById('dropText').textContent = '✓ ' + file.name;
+  };
+  reader.readAsText(file);
+}
+
+function autoDetect() {
+  headers.forEach((h, i) => {
+    if (/^name$/i.test(h)) nameCol = i;
+    if (/email/i.test(h)) emailCol = i;
+    if (/ticket|movie|picnic|\# of/i.test(h)) {
+      if (!ticketCols.includes(i)) ticketCols.push(i);
+    }
+  });
+}
+
+function renderColBtns() {
+  const c = document.getElementById('colBtns');
+  c.innerHTML = '';
+  headers.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.className = 'col-btn';
+    b.textContent = h || ('Col ' + (i+1));
+    b.dataset.idx = i;
+    if (i === nameCol) b.classList.add('sel-name');
+    if (i === emailCol) b.classList.add('sel-email');
+    if (ticketCols.includes(i)) b.classList.add('sel-tickets');
+    b.onclick = () => cycleCol(i, b);
+    c.appendChild(b);
+  });
+  updateStats();
+  validate();
+}
+
+function cycleCol(i, btn) {
+  if (nameCol === i) { nameCol = null; btn.classList.remove('sel-name'); }
+  else if (emailCol === i) { emailCol = null; btn.classList.remove('sel-email'); }
+  else if (ticketCols.includes(i)) { ticketCols = ticketCols.filter(x => x !== i); btn.classList.remove('sel-tickets'); }
+  else if (nameCol === null) { nameCol = i; btn.classList.add('sel-name'); }
+  else if (emailCol === null) { emailCol = i; btn.classList.add('sel-email'); }
+  else { ticketCols.push(i); btn.classList.add('sel-tickets'); }
+  updateStats();
+  validate();
+}
+
+function updateStats() {
+  if (ticketCols.length === 0) { document.getElementById('statsRow').style.display='none'; return; }
+  let total = 0, entrants = 0;
+  rows.forEach(r => {
+    const tickets = ticketCols.reduce((s, c) => s + (parseInt(r[c]) || 0), 0);
+    if (tickets > 0) { total += tickets; entrants++; }
+  });
+  document.getElementById('statEntrants').textContent = entrants;
+  document.getElementById('statTickets').textContent = total;
+  document.getElementById('statsRow').style.display = 'flex';
+}
+
+function renderPreview() {
+  const t = document.getElementById('previewTable');
+  const preview = rows.slice(0, 5);
+  t.innerHTML = '<tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>' +
+    preview.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('');
+}
+
+function validate() {
+  const err = document.getElementById('errorMsg');
+  const btn = document.getElementById('drawBtn');
+  if (nameCol === null) { showErr('Select the Name column.'); btn.disabled=true; return; }
+  if (emailCol === null) { showErr('Select the Email column.'); btn.disabled=true; return; }
+  if (ticketCols.length === 0) { showErr('Select at least one ticket count column.'); btn.disabled=true; return; }
+  err.style.display = 'none';
+  btn.disabled = false;
+}
+
+function showErr(msg) {
+  const e = document.getElementById('errorMsg');
+  e.textContent = msg; e.style.display = 'block';
+}
+
+function draw() {
+  const container = document.getElementById('winnersContainer');
+  container.innerHTML = '';
+  
+  if (ticketCols.length === 0) { showErr('Select at least one ticket count column.'); return; }
+
+  ticketCols.forEach(colIdx => {
+    const pool = [];
+    const categoryName = headers[colIdx] || ('Column ' + (colIdx + 1));
+    
+    rows.forEach(r => {
+      const name = (r[nameCol]||'').trim();
+      const email = (r[emailCol]||'').trim();
+      if (!name) return;
+      const tickets = parseInt(r[colIdx]) || 0;
+      for (let i = 0; i < tickets; i++) pool.push({ name, email, tickets });
+    });
+
+    const card = document.createElement('div');
+    card.className = 'winner-card show';
+    
+    if (pool.length === 0) {
+      card.innerHTML = `
+        <div class="winner-label">⚠️ ${categoryName}</div>
+        <div class="winner-meta">No valid entries found for this category.</div>
+      `;
+    } else {
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      card.innerHTML = `
+        <div class="winner-label">🎉 Winner: ${categoryName}</div>
+        <div class="winner-name">${winner.name}</div>
+        <div class="winner-email">${winner.email || '(no email)'}</div>
+        <div class="winner-meta">${winner.tickets} ticket${winner.tickets !== 1 ? 's' : ''} out of ${pool.length} in this draw</div>
+      `;
+    }
+    
+    container.appendChild(card);
+  });
+
+  const againBtn = document.createElement('button');
+  againBtn.className = 'again-btn';
+  againBtn.textContent = 'Draw all again';
+  againBtn.onclick = drawAgain;
+  container.appendChild(againBtn);
+
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function drawAgain() { draw(); }
+
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--purple-mid)'; });
+dz.addEventListener('dragleave', () => { dz.style.borderColor = ''; });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.style.borderColor = ''; const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+document.getElementById('fileIn').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+</script>
+</body>
+</html>
